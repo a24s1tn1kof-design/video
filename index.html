@@ -42,7 +42,6 @@
   .progress { height: 5px; background: #0f0f14; border-radius: 3px; overflow: hidden; display: none; }
   .progress.active { display: block; }
   .progress-bar { height: 100%; background: linear-gradient(90deg,#7c5cff,#4dd4ff); width: 0%; transition: width 0.2s; }
-  .hint { font-size: 11px; color: #6a6a80; }
 </style>
 </head>
 <body>
@@ -97,11 +96,9 @@
     </div>
     <div><label>Шрифт карточки</label><input type="number" id="cardFontSize" value="32"></div>
     <div><label>Позиция (или тяни)</label><select id="cardPosition"><option value="top-left">Сверху слева</option><option value="top-right">Сверху справа</option><option value="bottom-left" selected>Снизу слева</option><option value="bottom-right">Снизу справа</option><option value="center">По центру</option><option value="custom">Своя</option></select></div>
-    <button class="primary" id="downloadBtn" disabled>⬇ Скачать MP4</button>
-    <div class="hint" id="mp4Hint"></div>
+    <button class="primary" id="downloadBtn" disabled>⬇ Скачать WebM</button>
   </div>
- </div>
- <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
+</div>
 <script>
 const video = document.getElementById('video');
 const canvas = document.getElementById('tickerCanvas');
@@ -123,7 +120,6 @@ const bgOpacity = document.getElementById('bgOpacity');
 const position = document.getElementById('position');
 const barHeight = document.getElementById('barHeight');
 const videoWrapper = document.getElementById('videoWrapper');
-const mp4Hint = document.getElementById('mp4Hint');
 const cardEnabled = document.getElementById('cardEnabled');
 const cardText = document.getElementById('cardText');
 const cardStart = document.getElementById('cardStart');
@@ -145,10 +141,6 @@ let animFrame = null;
 let canvasReady = false;
 let customBarY = null;
 let cardCustomX = null, cardCustomY = null;
-
-const hasWebCodecs = typeof VideoEncoder !== 'undefined';
-const hasAudioEncoder = typeof AudioEncoder !== 'undefined';
-mp4Hint.textContent = hasWebCodecs ? (hasAudioEncoder ? '✅ MP4 со звуком доступен' : '⚠️ MP4 без звука') : '⚠️ Только WebM';
 
 function hexToRgba(hex, a) {
   const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
@@ -278,14 +270,12 @@ function drawTicker(now) {
 }
 requestAnimationFrame(drawTicker);
  <script>
-// ===== Загрузка (как в рабочей версии) =====
 fileInput.addEventListener('change', function (e) {
   const file = e.target.files[0];
   if (!file) return;
   videoFile = file;
   if (video.src) URL.revokeObjectURL(video.src);
-  const url = URL.createObjectURL(file);
-  video.src = url;
+  video.src = URL.createObjectURL(file);
   video.style.display = 'block';
   emptyState.style.display = 'none';
   statusEl.textContent = '⏳ Загрузка...';
@@ -304,13 +294,12 @@ fileInput.addEventListener('change', function (e) {
   };
 
   video.onerror = function () {
-    statusEl.textContent = '❌ Ошибка загрузки. Попробуй MP4 (H.264)';
+    statusEl.textContent = '❌ Ошибка загрузки видео';
   };
 
   video.load();
 });
 
-// ===== Play/Pause =====
 playBtn.addEventListener('click', function () {
   if (video.paused) video.play();
   else video.pause();
@@ -418,261 +407,120 @@ canvas.addEventListener('pointercancel', function () {
   canvas.style.pointerEvents = 'none';
 });
  <script>
-async function encodeAudioToAAC(file, sampleRate, channels) {
-  if (typeof AudioEncoder === 'undefined') return null;
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const audioCtx = new OfflineAudioContext(channels, 1, sampleRate);
-    let audioBuffer;
-    try { audioBuffer = await audioCtx.decodeAudioData(arrayBuffer); }
-    catch (e) { console.log('decodeAudioData failed:', e); return null; }
-
-    const support = await AudioEncoder.isConfigSupported({
-      codec: 'mp4a.40.2', sampleRate: audioBuffer.sampleRate,
-      numberOfChannels: audioBuffer.numberOfChannels, bitrate: 128000
-    });
-    if (!support.supported) return null;
-
-    const chunks = [];
-    const encoder = new AudioEncoder({
-      output: (chunk, meta) => chunks.push({ chunk, meta }),
-      error: e => console.error('AudioEncoder error:', e)
-    });
-    encoder.configure({
-      codec: 'mp4a.40.2', sampleRate: audioBuffer.sampleRate,
-      numberOfChannels: audioBuffer.numberOfChannels, bitrate: 128000
-    });
-
-    const frameSize = 1024;
-    const totalFrames = Math.ceil(audioBuffer.length / frameSize);
-    for (let f = 0; f < totalFrames; f++) {
-      const startSample = f * frameSize;
-      const frameData = new Float32Array(frameSize * audioBuffer.numberOfChannels);
-      for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
-        const src = audioBuffer.getChannelData(ch);
-        for (let j = 0; j < frameSize; j++) {
-          const idx = startSample + j;
-          frameData[ch * frameSize + j] = idx < src.length ? src[idx] : 0;
-        }
-      }
-      const audioData = new AudioData({
-        format: 'f32-planar', sampleRate: audioBuffer.sampleRate,
-        numberOfFrames: frameSize, numberOfChannels: audioBuffer.numberOfChannels,
-        timestamp: Math.round(startSample / audioBuffer.sampleRate * 1_000_000),
-        data: frameData
-      });
-      encoder.encode(audioData);
-      audioData.close();
-    }
-    await encoder.flush();
-    encoder.close();
-    return { chunks, sampleRate: audioBuffer.sampleRate, channels: audioBuffer.numberOfChannels };
-  } catch (e) {
-    console.error('Audio encode error:', e);
-    return null;
-  }
-}
-
-async function downloadWithWebCodecs() {
-  const w = video.videoWidth, h = video.videoHeight;
-  if (!w || !h) throw new Error('Видео не загружено');
-  if (typeof Mp4Muxer === 'undefined') throw new Error('mp4-muxer не загружен');
-
-  progress.classList.add('active'); progressBar.style.width = '0%';
-  statusEl.textContent = '⏳ Кодирование звука...';
-
-  let audioResult = null;
-  try { audioResult = await encodeAudioToAAC(videoFile, 48000, 2); }
-  catch (e) { console.log('audio skip:', e); }
-
-  progressBar.style.width = '5%';
-  statusEl.textContent = '⏳ Кодирование видео...';
-
-  const muxerOpts = {
-    target: new Mp4Muxer.ArrayBufferTarget(),
-    video: { codec: 'avc', width: w, height: h },
-    fastStart: 'in-memory'
-  };
-  if (audioResult) {
-    muxerOpts.audio = { codec: 'aac', numberOfChannels: audioResult.channels, sampleRate: audioResult.sampleRate };
-  }
-  const muxer = new Mp4Muxer.Muxer(muxerOpts);
-
-  const videoEncoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-    error: e => { throw e; }
-  });
-  videoEncoder.configure({ codec: 'avc1.42001f', width: w, height: h, bitrate: 4_000_000, framerate: 30 });
-
-  video.pause(); video.currentTime = 0;
-  await new Promise(r => {
-    if (video.readyState >= 2) r();
-    else { video.onloadeddata = r; setTimeout(r, 1000); }
-  });
-
-  offsetX = 0;
-  const fps = 30;
-  const duration = video.duration;
-  const totalFrames = Math.ceil(duration * fps);
-  const tmp = document.createElement('canvas');
-  tmp.width = w; tmp.height = h;
-  const c = tmp.getContext('2d');
-
-  for (let i = 0; i < totalFrames; i++) {
-    const t = i / fps;
-    if (t > duration) break;
-
-    video.currentTime = Math.min(t, duration - 0.01);
-    await new Promise(r => {
-      let done = false;
-      const finish = () => { if (!done) { done = true; r(); } };
-      video.addEventListener('seeked', finish, { once: true });
-      setTimeout(finish, 300);
-    });
-
-    c.drawImage(video, 0, 0, w, h);
-
-    const text = getText();
-    const fs = Math.max(8, Math.round(Number(fontSize.value) * (w/1000)));
-    const bh = Math.max(10, Math.round(Number(barHeight.value) * (w/1000)));
-    c.font = 'bold ' + fs + 'px sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
-    const tw = c.measureText(text).width;
-    const barY = getBarY(h, bh);
-    c.fillStyle = hexToRgba(bgColor.value, Number(bgOpacity.value)/100);
-    c.fillRect(0, barY, w, bh);
-
-    const sp = Number(speed.value) * (w/1000);
-    let ox = -sp * t;
-    const gap = 40 * (w/1000), period = tw + gap;
-    if (loop.checked) {
-      if (period > 0) { ox = ox % period; if (ox > 0) ox -= period; }
-      let dx = ox;
-      while (dx < w) { c.fillStyle = textColor.value; c.fillText(text, dx, barY + bh/2); dx += period; }
-    } else {
-      if (ox < -tw) ox = -tw;
-      c.fillStyle = textColor.value; c.fillText(text, ox, barY + bh/2);
-    }
-
-    drawCard(c, t, w, h, false);
-
-    const frame = new VideoFrame(tmp, { timestamp: Math.round(i * (1_000_000 / fps)), duration: Math.round(1_000_000 / fps) });
-    videoEncoder.encode(frame, { keyFrame: i % 60 === 0 });
-    frame.close();
-
-    if (i % 10 === 0) {
-      const pct = 5 + Math.round((i / totalFrames) * 85);
-      progressBar.style.width = pct + '%';
-      statusEl.textContent = '⏳ Кодирование видео: ' + Math.round((i/totalFrames)*100) + '%';
-      await new Promise(r => setTimeout(r, 0));
-    }
-  }
-
-  await videoEncoder.flush();
-  videoEncoder.close();
-
-  if (audioResult) {
-    for (const item of audioResult.chunks) {
-      muxer.addAudioChunk(item.chunk, item.meta);
-    }
-  }
-
-  muxer.finalize();
-  const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'video_with_ticker.mp4'; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-  progressBar.style.width = '100%';
-  statusEl.textContent = '✅ MP4 готов' + (audioResult ? ' (со звуком)' : ' (без звука)');
-}
-
-async function downloadWithMediaRecorder() {
-  const w = video.videoWidth, h = video.videoHeight;
-  if (!w || !h) throw new Error('Видео не загружено');
-  const outCanvas = document.createElement('canvas');
-  outCanvas.width = w; outCanvas.height = h;
-  const outCtx = outCanvas.getContext('2d');
-  const stream = outCanvas.captureStream(30);
-  try {
-    const vs = video.captureStream ? video.captureStream() : null;
-    if (vs) vs.getAudioTracks().forEach(t => stream.addTrack(t));
-  } catch (e) {}
-
-  let mime = 'video/webm;codecs=vp9,opus';
-  if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
-  if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
-
-  const chunks = [];
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  const done = new Promise(resolve => {
-    rec.onstop = () => {
-      const blob = new Blob(chunks, { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'video_with_ticker.webm'; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      resolve();
-    };
-  });
-
-  video.pause(); video.currentTime = 0; offsetX = 0;
-  await new Promise(r => { if (video.readyState >= 2) r(); else video.onloadeddata = r; });
-  progress.classList.add('active');
-
-  let last = 0, raf;
-  function drawRec(now) {
-    raf = requestAnimationFrame(drawRec);
-    const dt = last ? Math.min((now - last)/1000, 0.1) : 0;
-    last = now;
-    outCtx.drawImage(video, 0, 0, w, h);
-    const text = getText();
-    const fs = Math.max(8, Math.round(Number(fontSize.value) * (w/1000)));
-    const bh = Math.max(10, Math.round(Number(barHeight.value) * (w/1000)));
-    outCtx.font = 'bold ' + fs + 'px sans-serif'; outCtx.textBaseline = 'middle'; outCtx.textAlign = 'left';
-    const tw = outCtx.measureText(text).width;
-    const barY = getBarY(h, bh);
-    outCtx.fillStyle = hexToRgba(bgColor.value, Number(bgOpacity.value)/100);
-    outCtx.fillRect(0, barY, w, bh);
-    const sp = Number(speed.value) * (w/1000);
-    offsetX -= sp * dt;
-    const gap = 40 * (w/1000), period = tw + gap;
-    if (loop.checked) {
-      if (period > 0) { offsetX = offsetX % period; if (offsetX > 0) offsetX -= period; }
-      let dx = offsetX;
-      while (dx < w) { outCtx.fillStyle = textColor.value; outCtx.fillText(text, dx, barY + bh/2); dx += period; }
-    } else {
-      if (offsetX < -tw) offsetX = -tw;
-      outCtx.fillStyle = textColor.value; outCtx.fillText(text, offsetX, barY + bh/2);
-    }
-    drawCard(outCtx, video.currentTime, w, h, false);
-    const pct = Math.min(100, (video.currentTime / video.duration) * 100);
-    progressBar.style.width = pct + '%';
-    statusEl.textContent = '⏳ Запись... ' + Math.round(pct) + '%';
-    if (video.ended) { cancelAnimationFrame(raf); setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 300); }
-  }
-  rec.start(); await video.play(); requestAnimationFrame(drawRec);
-  await done;
-  statusEl.textContent = '✅ WebM готов';
-}
-
 downloadBtn.addEventListener('click', async function () {
   if (!videoFile) return;
-  downloadBtn.disabled = true; playBtn.disabled = true;
-  statusEl.textContent = '⏳ Подготовка...';
-  progress.classList.add('active'); progressBar.style.width = '0%';
+  if (!video.videoWidth) { alert('Дождитесь загрузки видео'); return; }
+
   try {
-    if (typeof VideoEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined') {
-      await downloadWithWebCodecs();
-    } else {
-      await downloadWithMediaRecorder();
+    downloadBtn.disabled = true;
+    playBtn.disabled = true;
+    statusEl.textContent = '⏳ Подготовка...';
+    progress.classList.add('active');
+    progressBar.style.width = '0%';
+
+    const w = video.videoWidth, h = video.videoHeight;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const outCtx = outCanvas.getContext('2d');
+
+    const stream = outCanvas.captureStream(30);
+    try {
+      const vs = video.captureStream ? video.captureStream() : null;
+      if (vs) vs.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+    } catch (e) { console.log('audio error', e); }
+
+    let mimeType = 'video/webm;codecs=vp9,opus';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+
+    const recordedChunks = [];
+    const mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType, videoBitsPerSecond: 8000000 });
+
+    mediaRecorder.ondataavailable = function (e) {
+      if (e.data.size > 0) recordedChunks.push(e.data);
+    };
+    mediaRecorder.onstop = function () {
+      const blob = new Blob(recordedChunks, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'video_with_ticker.webm';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      statusEl.textContent = '✅ Готово! Файл скачан.';
+      progressBar.style.width = '100%';
+      downloadBtn.disabled = false;
+      playBtn.disabled = false;
+    };
+
+    video.pause();
+    video.currentTime = 0;
+    offsetX = 0;
+    let recLastTs = 0;
+    let recOffset = 0;
+
+    function renderFrame(now) {
+      outCtx.drawImage(video, 0, 0, w, h);
+
+      const dt = recLastTs ? Math.min((now - recLastTs) / 1000, 0.1) : 0;
+      recLastTs = now;
+
+      const text = getText();
+      const fs = Math.max(8, Math.round(Number(fontSize.value) * (w/1000)));
+      const bh = Math.max(10, Math.round(Number(barHeight.value) * (w/1000)));
+
+      outCtx.font = 'bold ' + fs + 'px sans-serif';
+      outCtx.textBaseline = 'middle';
+      outCtx.textAlign = 'left';
+      const tw = outCtx.measureText(text).width;
+
+      const barY = getBarY(h, bh);
+
+      outCtx.fillStyle = hexToRgba(bgColor.value, Number(bgOpacity.value) / 100);
+      outCtx.fillRect(0, barY, w, bh);
+
+      const sp = Number(speed.value) * (w / 1000);
+      recOffset -= sp * dt;
+
+      const gap = 40 * (w / 1000);
+      const period = tw + gap;
+
+      if (loop.checked) {
+        if (period > 0) { recOffset = recOffset % period; if (recOffset > 0) recOffset -= period; }
+        let dx = recOffset;
+        while (dx < w) { outCtx.fillStyle = textColor.value; outCtx.fillText(text, dx, barY + bh/2); dx += period; }
+      } else {
+        if (recOffset < -tw) recOffset = -tw;
+        outCtx.fillStyle = textColor.value; outCtx.fillText(text, recOffset, barY + bh/2);
+      }
+
+      drawCard(outCtx, video.currentTime, w, h, false);
+
+      const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+      progressBar.style.width = pct + '%';
+      statusEl.textContent = '⏳ Запись... ' + Math.round(pct) + '%';
+
+      if (!video.ended && !video.paused) {
+        video.requestVideoFrameCallback(renderFrame);
+      }
     }
+
+    await video.play();
+    mediaRecorder.start();
+    video.requestVideoFrameCallback(renderFrame);
+
+    video.onended = function () {
+      setTimeout(function () {
+        if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+      }, 300);
+    };
+
   } catch (err) {
     console.error(err);
-    statusEl.textContent = '❌ Ошибка: ' + (err.message || err);
-  } finally {
-    downloadBtn.disabled = false; playBtn.disabled = false;
+    statusEl.textContent = '❌ Ошибка: ' + err.message;
+    downloadBtn.disabled = false;
+    playBtn.disabled = false;
   }
 });
 </script>
