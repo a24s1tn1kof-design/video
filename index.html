@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бегущая строка на видео</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f14;
+    color: #e8e8f0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+  }
+  @media (max-width: 900px) {
+    .container { grid-template-columns: 1fr; }
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 16px;
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, #7c5cff, #4dd4ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .preview-area {
+    background: #1a1a24;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .video-wrapper {
+    position: relative;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+  }
+  video {
+    width: 100%;
+    height: auto;
+    display: none;
+  }
+  #tickerCanvas {
+    position: absolute;
+    pointer-events: none;
+  }
+  .empty-state {
+    color: #666;
+    text-align: center;
+    padding: 60px 40px;
+    font-size: 15px;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  button {
+    background: #2a2a3a;
+    color: #e8e8f0;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.2s;
+  }
+  button:hover { background: #3a3a4f; }
+  button.primary {
+    background: linear-gradient(90deg, #7c5cff, #4dd4ff);
+    color: #fff;
+  }
+  button.primary:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .sidebar {
+    background: #1a1a24;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: fit-content;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: #9a9ab0;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: #0f0f14;
+    border: 1px solid #2a2a3a;
+    color: #e8e8f0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #7c5cff;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { flex: 1; accent-color: #7c5cff; }
+  .range-value {
+    font-size: 13px;
+    color: #7c5cff;
+    min-width: 50px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="color"] {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #2a2a3a;
+    border-radius: 10px;
+    background: #0f0f14;
+    cursor: pointer;
+    padding: 4px;
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 10px; }
+  .checkbox-row input { accent-color: #7c5cff; width: 18px; height: 18px; }
+  .progress {
+    height: 6px;
+    background: #0f0f14;
+    border-radius: 3px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress.active { display: block; }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #7c5cff, #4dd4ff);
+    width: 0%;
+    transition: width 0.2s;
+  }
+  .file-input { display: none; }
+  .file-label {
+    display: block;
+    padding: 14px;
+    border: 2px dashed #2a2a3a;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    color: #9a9ab0;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .file-label:hover { border-color: #7c5cff; color: #7c5cff; }
+  .status { font-size: 13px; color: #9a9ab0; text-align: center; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎬 Бегущая строка на видео</h1>
+
+  <div class="preview-area">
+    <div class="video-wrapper" id="videoWrapper">
+      <video id="video" playsinline></video>
+      <canvas id="tickerCanvas"></canvas>
+      <div class="empty-state" id="emptyState">
+        📁 Загрузите видео, чтобы начать
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="file-label" for="fileInput" style="flex:1;">
+        📁 Выбрать видео
+      </label>
+      <input type="file" id="fileInput" accept="video/*" class="file-input">
+      <button id="playBtn" disabled>▶ Играть</button>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="sidebar">
+    <div>
+      <label for="tickerText">Текст бегущей строки</label>
+      <textarea id="tickerText" placeholder="Введите текст...">Добро пожаловать на наш канал! Свежие новости каждый день.</textarea>
+    </div>
+
+    <div>
+      <label>Скорость (пикс/сек): <span class="range-value" id="speedVal">150</span></label>
+      <div class="range-row">
+        <input type="range" id="speed" min="20" max="600" value="150">
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="loop" checked>
+      <label for="loop" style="margin:0;">🔁 Зациклить (бесконечно)</label>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Размер шрифта</label>
+        <input type="number" id="fontSize" value="36" min="10" max="120">
+      </div>
+      <div>
+        <label>Цвет текста</label>
+        <input type="color" id="textColor" value="#ffffff">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Цвет фона</label>
+        <input type="color" id="bgColor" value="#000000">
+      </div>
+      <div>
+        <label>Прозрачность фона</label>
+        <div class="range-row">
+          <input type="range" id="bgOpacity" min="0" max="100" value="70">
+          <span class="range-value" id="bgOpacityVal">70%</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <label>Позиция строки</label>
+      <select id="position">
+        <option value="bottom">Внизу</option>
+        <option value="top">Вверху</option>
+        <option value="middle">По центру</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Высота полосы (px)</label>
+      <input type="number" id="barHeight" value="60" min="20" max="300">
+    </div>
+
+    <div>
+      <label>Жирность шрифта</label>
+      <select id="fontWeight">
+        <option value="normal">Обычный</option>
+        <option value="bold" selected>Жирный</option>
+        <option value="900">Очень жирный</option>
+      </select>
+    </div>
+
+    <button class="primary" id="downloadBtn" disabled>⬇ Скачать видео</button>
+  </div>
+</div>
+
+<script>
+// ====== Элементы ======
+const video = document.getElementById('video');
+const canvas = document.getElementById('tickerCanvas');
+const ctx = canvas.getContext('2d');
+const fileInput = document.getElementById('fileInput');
+const emptyState = document.getElementById('emptyState');
+const playBtn = document.getElementById('playBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const statusEl = document.getElementById('status');
+const progress = document.getElementById('progress');
+const progressBar = document.getElementById('progressBar');
+const tickerText = document.getElementById('tickerText');
+const speed = document.getElementById('speed');
+const speedVal = document.getElementById('speedVal');
+const loop = document.getElementById('loop');
+const fontSize = document.getElementById('fontSize');
+const textColor = document.getElementById('textColor');
+const bgColor = document.getElementById('bgColor');
+const bgOpacity = document.getElementById('bgOpacity');
+const bgOpacityVal = document.getElementById('bgOpacityVal');
+const position = document.getElementById('position');
+const barHeight = document.getElementById('barHeight');
+const fontWeight = document.getElementById('fontWeight');
+const videoWrapper = document.getElementById('videoWrapper');
+
+// ====== Переменные ======
+let videoFile = null;
+let offsetX = 0;
+let lastTime = 0;
+let animFrame = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
+let previewRunning = false;
+
+// ====== Синхронизация canvas с видео ======
+function syncCanvasToVideo() {
+  if (!video.videoWidth) return;
+  const rect = video.getBoundingClientRect();
+  const wrapperRect = videoWrapper.getBoundingClientRect();
+
+  // canvas в натуральном разрешении видео
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  // CSS-размер совпадает с отображаемым размером видео
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  canvas.style.left = (rect.left - wrapperRect.left) + 'px';
+  canvas.style.top = (rect.top - wrapperRect.top) + 'px';
+}
+
+// ====== Вспомогательное ======
+function hexToRgba(hex, a) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+
+// ====== Рисование тикера (превью) ======
+function drawTicker(now) {
+  if (!video.videoWidth) return;
+
+  const dt = lastTime ? (now - lastTime) / 1000 : 0;
+  lastTime = now;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const text = tickerText.value || ' ';
+  const fs = Math.round(fontSize.value * (w / 1000));
+  const bh = Math.round(barHeight.value * (w / 1000));
+
+  ctx.font = fontWeight.value + ' ' + fs + 'px -apple-system, Segoe UI, Roboto, sans-serif';
+  const tw = ctx.measureText(text).width;
+
+  let barY;
+  if (position.value === 'top') barY = 0;
+  else if (position.value === 'middle') barY = (h - bh) / 2;
+  else barY = h - bh;
+
+  // фон полосы
+  ctx.fillStyle = hexToRgba(bgColor.value, bgOpacity.value / 100);
+  ctx.fillRect(0, barY, w, bh);
+
+  // движение
+  if (!video.paused && !video.ended) {
+    const sp = Number(speed.value) * (w / 1000);
+    offsetX -= sp * dt;
+  }
+
+  // зацикливание
+  if (loop.checked) {
+    if (offsetX < -tw - 20) offsetX = w + 20;
+  } else {
+    if (offsetX < -tw) offsetX = -tw;
+  }
+
+  // текст
+  ctx.fillStyle = textColor.value;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, offsetX, barY + bh / 2);
+  if (loop.checked) {
+    ctx.fillText(text, offsetX + tw + w, barY + bh / 2);
+  }
+
+  if (previewRunning) {
+    animFrame = requestAnimationFrame(drawTicker);
+  }
+}
+
+function startPreview() {
+  if (previewRunning) return;
+  previewRunning = true;
+  lastTime = 0;
+  animFrame = requestAnimationFrame(drawTicker);
+}
+
+function stopPreview() {
+  previewRunning = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animFrame = null;
+}
+
+// ====== Загрузка файла ======
+fileInput.addEventListener('change', function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  videoFile = file;
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  video.style.display = 'block';
+  emptyState.style.display = 'none';
+
+  video.onloadedmetadata = function () {
+    // даём layout обновиться
+    setTimeout(function () {
+      syncCanvasToVideo();
+      offsetX = canvas.width;
+      playBtn.disabled = false;
+      downloadBtn.disabled = false;
+      statusEl.textContent = '✅ Видео загружено: ' + Math.round(video.duration) + ' сек';
+    }, 100);
+  };
+
+  video.load();
+});
+
+// ====== Play / Pause ======
+playBtn.addEventListener('click', function () {
+  if (video.paused) {
+    video.play();
+  } else {
+    video.pause();
+  }
+});
+
+video.addEventListener('play', function () {
+  playBtn.textContent = '⏸ Пауза';
+  startPreview();
+});
+
+video.addEventListener('pause', function () {
+  playBtn.textContent = '▶ Играть';
+});
+
+video.addEventListener('ended', function () {
+  playBtn.textContent = '▶ Играть';
+  if (loop.checked) {
+    video.currentTime = 0;
+    video.play();
+  }
+});
+
+// ====== Обновление значений контролов ======
+speed.addEventListener('input', function () { speedVal.textContent = speed.value; });
+bgOpacity.addEventListener('input', function () { bgOpacityVal.textContent = bgOpacity.value + '%'; });
+
+[tickerText, fontSize, textColor, bgColor, bgOpacity, position, barHeight, fontWeight].forEach(function (el) {
+  el.addEventListener('input', function () {
+    if (video.videoWidth && !previewRunning) {
+      // если пауза — перерисовать один кадр
+      lastTime = 0;
+      drawTicker(performance.now());
+    }
+  });
+});
+
+// ====== Ресайз ======
+window.addEventListener('resize', function () {
+  if (video.videoWidth) syncCanvasToVideo();
+});
+video.addEventListener('loadeddata', function () {
+  if (video.videoWidth) syncCanvasToVideo();
+});
+
+// ====== Скачивание ======
+downloadBtn.addEventListener('click', async function () {
+  if (!videoFile || isRecording) return;
+  if (!video.videoWidth) {
+    alert('Дождитесь загрузки видео');
+    return;
+  }
+
+  try {
+    downloadBtn.disabled = true;
+    playBtn.disabled = true;
+    statusEl.textContent = '⏳ Подготовка...';
+    progress.classList.add('active');
+    progressBar.style.width = '0%';
+
+    // Отдельный canvas для записи
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = video.videoWidth;
+    outCanvas.height = video.videoHeight;
+    const outCtx = outCanvas.getContext('2d');
+
+    const stream = outCanvas.captureStream(30);
+
+    // Аудио из видео
+    try {
+      const vs = video.captureStream ? video.captureStream() : null;
+      if (vs) {
+        vs.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+      }
+    } catch (e) { console.log('audio error', e); }
+
+    // Формат
+    let mimeType = 'video/webm;codecs=vp9,opus';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8,opus';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(stream, {
+      mimeType: mimeType,
+      videoBitsPerSecond: 8000000
+    });
+
+    mediaRecorder.ondataavailable = function (e) {
+      if (e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = function () {
+      const blob = new Blob(recordedChunks, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'video_with_ticker.webm';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+      statusEl.textContent = '✅ Готово! Файл скачан.';
+      progressBar.style.width = '100%';
+      isRecording = false;
+      downloadBtn.disabled = false;
+      playBtn.disabled = false;
+      lastTime = 0;
+    };
+
+    // Сброс
+    video.pause();
+    video.currentTime = 0;
+    offsetX = outCanvas.width;
+    let recLastTs = 0;
+
+    // Функция отрисовки кадра для записи
+    function renderFrame(now) {
+      outCtx.drawImage(video, 0, 0, outCanvas.width, outCanvas.height);
+
+      const dt = recLastTs ? (now - recLastTs) / 1000 : 0;
+      recLastTs = now;
+
+      const w = outCanvas.width;
+      const h = outCanvas.height;
+      const text = tickerText.value || ' ';
+      const fs = Math.round(fontSize.value * (w / 1000));
+      const bh = Math.round(barHeight.value * (w / 1000));
+
+      outCtx.font = fontWeight.value + ' ' + fs + 'px -apple-system, Segoe UI, Roboto, sans-serif';
+      const tw = outCtx.measureText(text).width;
+
+      let barY;
+      if (position.value === 'top') barY = 0;
+      else if (position.value === 'middle') barY = (h - bh) / 2;
+      else barY = h - bh;
+
+      outCtx.fillStyle = hexToRgba(bgColor.value, bgOpacity.value / 100);
+      outCtx.fillRect(0, barY, w, bh);
+
+      const sp = Number(speed.value) * (w / 1000);
+      offsetX -= sp * dt;
+
+      if (loop.checked) {
+        if (offsetX < -tw - 20) offsetX = w + 20;
+      } else {
+        if (offsetX < -tw) offsetX = -tw;
+      }
+
+      outCtx.fillStyle = textColor.value;
+      outCtx.textBaseline = 'middle';
+      outCtx.textAlign = 'left';
+      outCtx.fillText(text, offsetX, barY + bh / 2);
+      if (loop.checked) outCtx.fillText(text, offsetX + tw + w, barY + bh / 2);
+
+      const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+      progressBar.style.width = pct + '%';
+      statusEl.textContent = '⏳ Запись... ' + Math.round(pct) + '%';
+
+      if (!video.ended && !video.paused) {
+        video.requestVideoFrameCallback(renderFrame);
+      }
+    }
+
+    isRecording = true;
+    await video.play();
+    mediaRecorder.start();
+
+    video.requestVideoFrameCallback(renderFrame);
+
+    video.onended = function () {
+      setTimeout(function () {
+        if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+      }, 300);
+    };
+
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = '❌ Ошибка: ' + err.message;
+    downloadBtn.disabled = false;
+    playBtn.disabled = false;
+    isRecording = false;
+  }
+});
+
+// ====== Начальная отрисовка ======
+setTimeout(startPreview, 500);
+</script>
+</body>
+</html>
