@@ -3,37 +3,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Бегущая строка + карточка (MP4)</title>
+<title>Бегущая строка + карточка (MP4 со звуком)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #0f0f14; color: #e8e8f0; min-height: 100vh; padding: 12px;
-  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f14; color: #e8e8f0; min-height: 100vh; padding: 12px; }
   .container { max-width: 1250px; margin: 0 auto; display: grid; grid-template-columns: 1fr 380px; gap: 16px; }
   @media (max-width: 950px) { .container { grid-template-columns: 1fr; } }
   h1 { font-size: 20px; margin-bottom: 12px; grid-column: 1 / -1;
-    background: linear-gradient(90deg,#7c5cff,#4dd4ff);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    background: linear-gradient(90deg,#7c5cff,#4dd4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .preview-area { background: #1a1a24; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .video-wrapper { position: relative; background: #000; border-radius: 12px; overflow: hidden; width: 100%; min-height: 180px; display: flex; align-items: center; justify-content: center; }
+  .video-wrapper { position: relative; background: #000; border-radius: 12px; overflow: hidden;
+    width: 100%; min-height: 180px; display: flex; align-items: center; justify-content: center; }
   video { position: relative; z-index: 1; width: 100%; height: auto; display: none; }
-  #tickerCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; touch-action: none; }
+  #tickerCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;
+    pointer-events: none; touch-action: none; }
   .empty-state { color: #666; text-align: center; padding: 40px 20px; font-size: 14px; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button { background: #2a2a3a; color: #e8e8f0; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; }
+  button { background: #2a2a3a; color: #e8e8f0; border: none; padding: 10px 14px; border-radius: 10px;
+    cursor: pointer; font-size: 14px; font-weight: 500; }
   button:disabled { opacity: 0.4; }
   button.primary { background: linear-gradient(90deg,#7c5cff,#4dd4ff); color: #fff; }
-  .sidebar { background: #1a1a24; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; height: fit-content; max-height: 90vh; overflow-y: auto; }
+  .sidebar { background: #1a1a24; border-radius: 16px; padding: 16px; display: flex; flex-direction: column;
+    gap: 14px; height: fit-content; max-height: 90vh; overflow-y: auto; }
   label { display: block; font-size: 12px; color: #9a9ab0; margin-bottom: 4px; font-weight: 500; }
-  input, select, textarea { width: 100%; background: #0f0f14; border: 1px solid #2a2a3a; color: #e8e8f0; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-family: inherit; }
+  input, select, textarea { width: 100%; background: #0f0f14; border: 1px solid #2a2a3a; color: #e8e8f0;
+    padding: 9px 10px; border-radius: 8px; font-size: 14px; font-family: inherit; }
   textarea { resize: vertical; min-height: 50px; }
   .row { display: flex; gap: 8px; } .row > div { flex: 1; }
   .checkbox-row { display: flex; align-items: center; gap: 8px; }
   .checkbox-row input { width: 18px; height: 18px; accent-color: #7c5cff; }
-  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #7c5cff; padding-top: 10px; border-top: 1px solid #2a2a3a; font-weight: 700; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #7c5cff;
+    padding-top: 10px; border-top: 1px solid #2a2a3a; font-weight: 700; }
   .file-input { display: none; }
-  .file-label { display: block; padding: 12px; border: 2px dashed #2a2a3a; border-radius: 10px; text-align: center; cursor: pointer; color: #9a9ab0; font-size: 13px; }
+  .file-label { display: block; padding: 12px; border: 2px dashed #2a2a3a; border-radius: 10px;
+    text-align: center; cursor: pointer; color: #9a9ab0; font-size: 13px; }
   .status { font-size: 12px; color: #9a9ab0; text-align: center; min-height: 16px; }
   .progress { height: 5px; background: #0f0f14; border-radius: 3px; overflow: hidden; display: none; }
   .progress.active { display: block; }
@@ -43,10 +47,10 @@
 </head>
 <body>
 <div class="container">
-  <h1>🎬 Бегущая строка + карточка (MP4)</h1>
+  <h1>🎬 Бегущая строка + карточка (MP4 со звуком)</h1>
   <div class="preview-area">
     <div class="video-wrapper" id="videoWrapper">
-      <video id="video" playsinline webkit-playsinline></video>
+      <video id="video" playsinline webkit-playsinline muted></video>
       <canvas id="tickerCanvas"></canvas>
       <div class="empty-state" id="emptyState">📁 Загрузите видео</div>
     </div>
@@ -96,10 +100,9 @@
     <button class="primary" id="downloadBtn" disabled>⬇ Скачать MP4</button>
     <div class="hint" id="mp4Hint"></div>
   </div>
-     </div>
-     <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
+ </div>
+ <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
 <script>
-// ===== Элементы =====
 const video = document.getElementById('video');
 const canvas = document.getElementById('tickerCanvas');
 const ctx = canvas.getContext('2d');
@@ -122,7 +125,6 @@ const barHeight = document.getElementById('barHeight');
 const videoWrapper = document.getElementById('videoWrapper');
 const mp4Hint = document.getElementById('mp4Hint');
 
-// карточка
 const cardEnabled = document.getElementById('cardEnabled');
 const cardText = document.getElementById('cardText');
 const cardStart = document.getElementById('cardStart');
@@ -137,7 +139,6 @@ const cardColor = document.getElementById('cardColor');
 const cardFontSize = document.getElementById('cardFontSize');
 const cardPosition = document.getElementById('cardPosition');
 
-// состояние
 let videoFile = null;
 let offsetX = 0;
 let lastTime = 0;
@@ -146,9 +147,9 @@ let canvasReady = false;
 let customBarY = null;
 let cardCustomX = null, cardCustomY = null;
 
-// проверка WebCodecs
 const hasWebCodecs = typeof VideoEncoder !== 'undefined';
-mp4Hint.textContent = hasWebCodecs ? '✅ WebCodecs доступен — MP4 будет без лагов' : '⚠️ WebCodecs нет. Будет WebM (MP4 недоступен в этом браузере)';
+const hasAudioEncoder = typeof AudioEncoder !== 'undefined';
+mp4Hint.textContent = hasWebCodecs ? (hasAudioEncoder ? '✅ MP4 со звуком доступен' : '⚠️ WebCodecs есть, но AudioEncoder нет — MP4 будет без звука') : '⚠️ WebCodecs нет — только WebM';
 
 function hexToRgba(hex, a) {
   const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
@@ -199,36 +200,45 @@ function roundRect(c, x, y, w, h, r) {
   c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
 }
 
-function drawCard(c, t, w, h) {
+// Рисует карточку. forceDraw = true рисует даже вне временного промежутка (для редактирования)
+function drawCard(c, t, w, h, forceDraw) {
   if (!cardEnabled.checked) return;
   const start = Number(cardStart.value), end = Number(cardEnd.value);
-  if (t < start || t > end) return;
+  const inRange = (t >= start && t <= end);
+  if (!inRange && !forceDraw) return;
   const box = getCardBox(c, w, h);
   if (!box) return;
 
-  const localT = t - start, total = end - start;
-  const animDur = Math.min(Number(cardAnim.value), total / 2);
-  const holdDur = Math.max(0, total - animDur * 2);
-  let inP = 0, outP = 1;
-  if (localT < animDur) { inP = localT / animDur; outP = 0; }
-  else if (localT > animDur + holdDur) { inP = 1; outP = (localT - animDur - holdDur) / animDur; }
-  else { inP = 1; outP = 0; }
-  const ease = x => x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2;
-  inP = ease(Math.max(0, Math.min(1, inP))); outP = ease(Math.max(0, Math.min(1, outP)));
+  let inP = 1, outP = 0;
+  if (inRange) {
+    const localT = t - start, total = end - start;
+    const animDur = Math.min(Number(cardAnim.value), total / 2);
+    const holdDur = Math.max(0, total - animDur * 2);
+    if (localT < animDur) { inP = localT / animDur; outP = 0; }
+    else if (localT > animDur + holdDur) { inP = 1; outP = (localT - animDur - holdDur) / animDur; }
+    else { inP = 1; outP = 0; }
+    const ease = x => x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2;
+    inP = ease(Math.max(0, Math.min(1, inP))); outP = ease(Math.max(0, Math.min(1, outP)));
+  }
 
   const from = cardFrom.value, dist = Math.max(w, h);
   let dx = 0, dy = 0;
   if (from === 'right') dx = dist; else if (from === 'left') dx = -dist;
   else if (from === 'top') dy = -dist; else dy = dist;
-  const offX = dx * (1 - inP) + dx * outP;
-  const offY = dy * (1 - inP) + dy * outP;
+  const offX = forceDraw && !inRange ? 0 : dx * (1 - inP) + dx * outP;
+  const offY = forceDraw && !inRange ? 0 : dy * (1 - inP) + dy * outP;
   const x = box.x + offX, y = box.y + offY;
 
-  c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 20; c.shadowOffsetY = 4;
-  roundRect(c, x, y, box.w, box.h, box.fs * 0.4); c.fillStyle = cardBg.value; c.fill(); c.restore();
+  c.save();
+  if (!inRange && forceDraw) c.globalAlpha = 0.35; // полупрозрачная для редактирования
+  c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 20; c.shadowOffsetY = 4;
+  roundRect(c, x, y, box.w, box.h, box.fs * 0.4); c.fillStyle = cardBg.value; c.fill();
+  c.restore();
 
+  if (!inRange && forceDraw) c.globalAlpha = 0.5;
   c.fillStyle = cardColor.value; c.textBaseline = 'middle'; c.textAlign = 'center';
   c.fillText((cardText.value || ' ').replace(/[\r\n]+/g, ' '), x + box.w/2, y + box.h/2);
+  if (!inRange && forceDraw) c.globalAlpha = 1;
 }
 
 function drawTicker(now) {
@@ -266,55 +276,56 @@ function drawTicker(now) {
     ctx.fillStyle = textColor.value; ctx.fillText(text, offsetX, barY + bh/2);
   }
 
-  drawCard(ctx, video.currentTime, w, h);
+  // Рисуем карточку (forceDraw = true если на паузе и вне диапазона)
+  const force = video.paused && cardEnabled.checked && !(video.currentTime >= Number(cardStart.value) && video.currentTime <= Number(cardEnd.value));
+  drawCard(ctx, video.currentTime, w, h, force);
 }
 requestAnimationFrame(drawTicker);
  <script>
-// ===== Загрузка видео =====
+// ===== Загрузка через FileReader для надёжности =====
 fileInput.addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   videoFile = f;
-  if (video.src) URL.revokeObjectURL(video.src);
-  video.src = URL.createObjectURL(f);
-  video.style.display = 'block';
-  emptyState.style.display = 'none';
-  video.onloadedmetadata = () => {
-    requestAnimationFrame(() => {
-      syncCanvasSize();
-      offsetX = 0;
-      playBtn.disabled = false; downloadBtn.disabled = false;
-      markStartBtn.disabled = false; markEndBtn.disabled = false;
-      cardEnd.value = Math.min(video.duration, Number(cardEnd.value) || 6).toFixed(1);
-      statusEl.textContent = `✅ ${Math.round(video.duration)} сек`;
-    });
+  emptyState.textContent = '⏳ Загрузка...';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    if (video.src) URL.revokeObjectURL(video.src);
+    const blob = new Blob([ev.target.result], { type: f.type });
+    video.src = URL.createObjectURL(blob);
+    video.style.display = 'block';
+    emptyState.style.display = 'none';
+    video.onloadedmetadata = () => {
+      requestAnimationFrame(() => {
+        syncCanvasSize();
+        offsetX = 0;
+        playBtn.disabled = false; downloadBtn.disabled = false;
+        markStartBtn.disabled = false; markEndBtn.disabled = false;
+        cardEnd.value = Math.min(video.duration, Number(cardEnd.value) || 6).toFixed(1);
+        statusEl.textContent = `✅ ${Math.round(video.duration)} сек, звук: ${video.mozHasAudio || video.webkitAudioDecodedByteCount > 0 ? 'есть' : 'проверяется'}`;
+      });
+    };
+    video.onerror = () => { statusEl.textContent = '❌ Ошибка загрузки видео'; };
+    video.load();
   };
-  video.load();
+  reader.onerror = () => { statusEl.textContent = '❌ Ошибка чтения файла'; };
+  reader.readAsArrayBuffer(f);
 });
 
 // ===== Play/Pause =====
-playBtn.addEventListener('click', () => {
-  if (video.paused) video.play(); else video.pause();
-});
+playBtn.addEventListener('click', () => { if (video.paused) video.play(); else video.pause(); });
 video.addEventListener('play', () => playBtn.textContent = '⏸ Пауза');
 video.addEventListener('pause', () => playBtn.textContent = '▶ Играть');
-video.addEventListener('ended', () => {
-  playBtn.textContent = '▶ Играть';
-  if (loop.checked) { video.currentTime = 0; video.play(); }
-});
+video.addEventListener('ended', () => { playBtn.textContent = '▶ Играть'; if (loop.checked) { video.currentTime = 0; video.play(); } });
 
-// ===== Кнопки времени =====
 markStartBtn.addEventListener('click', () => cardStart.value = video.currentTime.toFixed(1));
 markEndBtn.addEventListener('click', () => cardEnd.value = video.currentTime.toFixed(1));
 
-// ===== МОБИЛЬНОЕ И ДЕСКТОПНОЕ ПЕРЕТАСКИВАНИЕ =====
+// ===== Перетаскивание (мышь + палец) =====
 let dragMode = null, dragOffX = 0, dragOffY = 0;
 
 function getCanvasPoint(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  return {
-    x: (clientX - rect.left) * (canvas.width / rect.width),
-    y: (clientY - rect.top) * (canvas.height / rect.height)
-  };
+  return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
 }
 
 function hitTest(clientX, clientY) {
@@ -322,25 +333,22 @@ function hitTest(clientX, clientY) {
   const p = getCanvasPoint(clientX, clientY);
   const w = canvas.width, h = canvas.height;
 
-  // сначала карточка (если видна сейчас)
+  // Карточка — всегда доступна для перетаскивания, даже если не видна
   if (cardEnabled.checked) {
-    const t = video.currentTime;
-    if (t >= Number(cardStart.value) && t <= Number(cardEnd.value)) {
-      const box = getCardBox(ctx, w, h);
-      if (box && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h) {
-        return { target: 'card', box, point: p };
-      }
+    const box = getCardBox(ctx, w, h);
+    if (box && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h) {
+      return { target: 'card', box, point: p };
     }
   }
-  // затем полоса
+  // Полоса
   const bh = Math.max(10, Math.round(Number(barHeight.value) * (w/1000)));
   const barY = getBarY(h, bh);
   if (p.y >= barY && p.y <= barY + bh) return { target: 'bar', barY, bh, point: p };
   return null;
 }
 
-// Включаем pointer-events только когда палец/мышь над объектом
-function updatePointerEvents(e) {
+// Включаем pointer-events при наведении
+videoWrapper.addEventListener('pointermove', e => {
   if (dragMode) return;
   const hit = hitTest(e.clientX, e.clientY);
   if (hit) {
@@ -348,24 +356,10 @@ function updatePointerEvents(e) {
     canvas.style.cursor = hit.target === 'card' ? 'move' : 'ns-resize';
   } else {
     canvas.style.pointerEvents = 'none';
-    canvas.style.cursor = 'default';
   }
-}
+});
 
-videoWrapper.addEventListener('mousemove', updatePointerEvents);
-videoWrapper.addEventListener('touchstart', e => {
-  if (e.touches.length !== 1) return;
-  const t = e.touches[0];
-  const hit = hitTest(t.clientX, t.clientY);
-  if (hit) {
-    // не блокируем скролл страницы, если попали по объекту
-    e.preventDefault();
-    canvas.style.pointerEvents = 'auto';
-    canvas.style.cursor = hit.target === 'card' ? 'move' : 'ns-resize';
-  }
-}, { passive: false });
-
-// Старт перетаскивания (мышь и палец)
+// Старт перетаскивания
 function startDrag(clientX, clientY) {
   const hit = hitTest(clientX, clientY);
   if (!hit) return false;
@@ -384,21 +378,20 @@ function startDrag(clientX, clientY) {
   return true;
 }
 
-canvas.addEventListener('mousedown', e => {
-  if (startDrag(e.clientX, e.clientY)) e.preventDefault();
+// Pointer events покрывают и мышь, и палец
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== undefined && e.button !== 0) return;
+  if (startDrag(e.clientX, e.clientY)) {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+  }
 });
-canvas.addEventListener('touchstart', e => {
-  if (e.touches.length !== 1) return;
-  const t = e.touches[0];
-  if (startDrag(t.clientX, t.clientY)) e.preventDefault();
-}, { passive: false });
 
-// Движение
-function moveDrag(clientX, clientY) {
+canvas.addEventListener('pointermove', e => {
   if (!dragMode) return;
   const rect = canvas.getBoundingClientRect();
-  const x = (clientX - rect.left) * (canvas.width / rect.width);
-  const y = (clientY - rect.top) * (canvas.height / rect.height);
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
   const w = canvas.width, h = canvas.height;
 
   if (dragMode === 'bar') {
@@ -408,96 +401,147 @@ function moveDrag(clientX, clientY) {
     const box = getCardBox(ctx, w, h);
     if (box) {
       let nx = x - dragOffX, ny = y - dragOffY;
-      nx = Math.max(-box.w*0.5, Math.min(w - box.w*0.5, nx));
-      ny = Math.max(-box.h*0.5, Math.min(h - box.h*0.5, ny));
+      nx = Math.max(-box.w*0.3, Math.min(w - box.w*0.7, nx));
+      ny = Math.max(-box.h*0.3, Math.min(h - box.h*0.7, ny));
       cardCustomX = nx; cardCustomY = ny;
     }
   }
-}
+});
 
-window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
-window.addEventListener('touchmove', e => {
-  if (!dragMode || e.touches.length !== 1) return;
-  e.preventDefault();
-  const t = e.touches[0];
-  moveDrag(t.clientX, t.clientY);
-}, { passive: false });
-
-// Конец
-function endDrag() {
+canvas.addEventListener('pointerup', e => {
   dragMode = null;
   canvas.style.pointerEvents = 'none';
-  canvas.style.cursor = 'default';
-}
-window.addEventListener('mouseup', endDrag);
-window.addEventListener('touchend', endDrag);
-window.addEventListener('touchcancel', endDrag);
-</script>
-<script>
-// ===== СКАЧИВАНИЕ =====
-// Если WebCodecs есть — кодируем в MP4 через VideoEncoder + mp4-muxer.
-// Если нет — старый MediaRecorder (WebM), но без гарантии от лагов.
+  canvas.releasePointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointercancel', e => {
+  dragMode = null;
+  canvas.style.pointerEvents = 'none';
+});
+ <script>
+// ===== Извлечение и кодирование аудио =====
+async function encodeAudioToAAC(file, sampleRate, channels) {
+  if (typeof AudioEncoder === 'undefined') return null;
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const audioCtx = new OfflineAudioContext(channels, 1, sampleRate);
+    let audioBuffer;
+    try {
+      audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    } catch (e) {
+      console.log('decodeAudioData failed:', e);
+      return null;
+    }
 
+    // Проверяем поддержку AAC
+    const support = await AudioEncoder.isConfigSupported({
+      codec: 'mp4a.40.2', sampleRate: audioBuffer.sampleRate, numberOfChannels: audioBuffer.numberOfChannels, bitrate: 128000
+    });
+    if (!support.supported) return null;
+
+    const chunks = [];
+    const encoder = new AudioEncoder({
+      output: (chunk, meta) => chunks.push({ chunk, meta }),
+      error: e => console.error('AudioEncoder error:', e)
+    });
+    encoder.configure({
+      codec: 'mp4a.40.2', sampleRate: audioBuffer.sampleRate,
+      numberOfChannels: audioBuffer.numberOfChannels, bitrate: 128000
+    });
+
+    // Конвертируем AudioBuffer в AudioData и кодируем
+    const data = audioBuffer.getChannelData(0);
+    const frameSize = 1024;
+    for (let i = 0; i < data.length; i += frameSize) {
+      const end = Math.min(i + frameSize, data.length);
+      const frameData = new Float32Array(frameSize * audioBuffer.numberOfChannels);
+      for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+        const src = audioBuffer.getChannelData(ch);
+        for (let j = 0; j < frameSize; j++) {
+          frameData[ch * frameSize + j] = (i + j < end) ? src[i + j] : 0;
+        }
+      }
+      const audioData = new AudioData({
+        format: 'f32-planar', sampleRate: audioBuffer.sampleRate,
+        numberOfFrames: frameSize, numberOfChannels: audioBuffer.numberOfChannels,
+        timestamp: Math.round(i / audioBuffer.sampleRate * 1_000_000),
+        data: frameData
+      });
+      encoder.encode(audioData);
+      audioData.close();
+    }
+    await encoder.flush();
+    encoder.close();
+    return { chunks, sampleRate: audioBuffer.sampleRate, channels: audioBuffer.numberOfChannels };
+  } catch (e) {
+    console.error('Audio encode error:', e);
+    return null;
+  }
+}
+
+// ===== Основное скачивание MP4 =====
 async function downloadWithWebCodecs() {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) throw new Error('Видео не загружено');
-
-  // mp4-muxer ожидает глобальный объект Mp4Muxer (из CDN)
   if (typeof Mp4Muxer === 'undefined') throw new Error('mp4-muxer не загружен');
 
-  const muxer = new Mp4Muxer.Muxer({
+  progress.classList.add('active'); progressBar.style.width = '0%';
+  statusEl.textContent = '⏳ Кодирование звука...';
+
+  // Аудио
+  let audioResult = null;
+  try {
+    audioResult = await encodeAudioToAAC(videoFile, 48000, 2);
+  } catch (e) { console.log('audio encode skip:', e); }
+
+  progressBar.style.width = '5%';
+  statusEl.textContent = '⏳ Кодирование видео (без реального времени)...';
+
+  // Muxer
+  const muxerOpts = {
     target: new Mp4Muxer.ArrayBufferTarget(),
     video: { codec: 'avc', width: w, height: h },
     fastStart: 'in-memory'
-  });
+  };
+  if (audioResult) {
+    muxerOpts.audio = { codec: 'aac', numberOfChannels: audioResult.channels, sampleRate: audioResult.sampleRate };
+  }
+  const muxer = new Mp4Muxer.Muxer(muxerOpts);
 
-  const encoder = new VideoEncoder({
+  // VideoEncoder
+  const videoEncoder = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
     error: e => { throw e; }
   });
+  videoEncoder.configure({ codec: 'avc1.42001f', width: w, height: h, bitrate: 4_000_000, framerate: 30 });
 
-  // H.264 baseline/main — самый совместимый
-  encoder.configure({
-    codec: 'avc1.42001f',
-    width: w, height: h,
-    bitrate: 4_000_000,
-    framerate: 30
-  });
-
-  // Подготовка
-  video.pause();
-  video.currentTime = 0;
-  await new Promise(r => {
-    if (video.readyState >= 2) r();
-    else video.onloadeddata = r;
-  });
+  // Подготовка видео: перемотка в начало
+  video.pause(); video.currentTime = 0;
+  await new Promise(r => { if (video.readyState >= 2) r(); else video.onloadeddata = r; });
 
   offsetX = 0;
   const fps = 30;
   const duration = video.duration;
   const totalFrames = Math.ceil(duration * fps);
-  let frameIndex = 0;
+  const tmp = document.createElement('canvas');
+  tmp.width = w; tmp.height = h;
+  const c = tmp.getContext('2d');
 
-  progress.classList.add('active');
-  progressBar.style.width = '0%';
-  statusEl.textContent = '⏳ Кодирование MP4 (без привязки к реальному времени)...';
-
-  // Рендерим кадры вручную, не полагаясь на requestAnimationFrame
+  // Кодируем кадры
   for (let i = 0; i < totalFrames; i++) {
     const t = i / fps;
     if (t > duration) break;
 
-    // Перематываем видео (точность достаточная для MP4)
+    // Перемотка с таймаутом, а не бесконечным ожиданием onseeked
     video.currentTime = Math.min(t, duration - 0.01);
-    await new Promise(r => video.onseeked = r);
+    await new Promise(r => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; r(); } };
+      video.addEventListener('seeked', finish, { once: true });
+      setTimeout(finish, 300); // максимум 300мс на кадр
+    });
 
-    // Рисуем кадр видео + оверлеи на временный canvas
-    const tmp = document.createElement('canvas');
-    tmp.width = w; tmp.height = h;
-    const c = tmp.getContext('2d');
     c.drawImage(video, 0, 0, w, h);
 
-    // Рисуем тикер вручную с учётом времени t
     const text = getText();
     const fs = Math.max(8, Math.round(Number(fontSize.value) * (w/1000)));
     const bh = Math.max(10, Math.round(Number(barHeight.value) * (w/1000)));
@@ -507,7 +551,6 @@ async function downloadWithWebCodecs() {
     c.fillStyle = hexToRgba(bgColor.value, Number(bgOpacity.value)/100);
     c.fillRect(0, barY, w, bh);
 
-    // движение с учётом t
     const sp = Number(speed.value) * (w/1000);
     let ox = -sp * t;
     const gap = 40 * (w/1000), period = tw + gap;
@@ -520,44 +563,48 @@ async function downloadWithWebCodecs() {
       c.fillStyle = textColor.value; c.fillText(text, ox, barY + bh/2);
     }
 
-    // карточка с учётом t
-    drawCard(c, t, w, h);
+    drawCard(c, t, w, h, false);
 
-    // Создаём VideoFrame и кодируем
-    const frame = new VideoFrame(tmp, { timestamp: i * (1_000_000 / fps), duration: 1_000_000 / fps });
-    encoder.encode(frame, { keyFrame: i % 60 === 0 });
+    const frame = new VideoFrame(tmp, { timestamp: Math.round(i * (1_000_000 / fps)), duration: Math.round(1_000_000 / fps) });
+    videoEncoder.encode(frame, { keyFrame: i % 60 === 0 });
     frame.close();
 
-    if (i % 5 === 0) {
-      progressBar.style.width = Math.round((i / totalFrames) * 100) + '%';
-      statusEl.textContent = `⏳ Кодирование MP4: ${Math.round((i/totalFrames)*100)}%`;
-      await new Promise(r => setTimeout(r, 0)); // даём UI обновиться
+    if (i % 10 === 0) {
+      const pct = 5 + Math.round((i / totalFrames) * 85);
+      progressBar.style.width = pct + '%';
+      statusEl.textContent = `⏳ Кодирование видео: ${Math.round((i/totalFrames)*100)}%`;
+      await new Promise(r => setTimeout(r, 0));
     }
   }
 
-  await encoder.flush();
-  encoder.close();
-  muxer.finalize();
+  await videoEncoder.flush();
+  videoEncoder.close();
 
-  const buf = muxer.target.buffer;
-  const blob = new Blob([buf], { type: 'video/mp4' });
+  // Добавляем аудио в muxer
+  if (audioResult) {
+    for (const { chunk, meta } of audioResult.chunks) {
+      muxer.addAudioChunk(chunk, meta);
+    }
+  }
+
+  muxer.finalize();
+  const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'video_with_ticker.mp4'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 
   progressBar.style.width = '100%';
-  statusEl.textContent = '✅ MP4 готов!';
+  statusEl.textContent = '✅ MP4 готов' + (audioResult ? ' (со звуком)' : ' (без звука)');
 }
 
-// Запасной вариант через MediaRecorder (WebM) — если нет WebCodecs
+// Запасной вариант WebM
 async function downloadWithMediaRecorder() {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) throw new Error('Видео не загружено');
   const outCanvas = document.createElement('canvas');
   outCanvas.width = w; outCanvas.height = h;
   const outCtx = outCanvas.getContext('2d');
-
   const stream = outCanvas.captureStream(30);
   try {
     const vs = video.captureStream ? video.captureStream() : null;
@@ -584,9 +631,8 @@ async function downloadWithMediaRecorder() {
 
   video.pause(); video.currentTime = 0; offsetX = 0;
   await new Promise(r => { if (video.readyState >= 2) r(); else video.onloadeddata = r; });
-
   progress.classList.add('active');
-  statusEl.textContent = '⏳ Запись WebM (реальное время, могут быть лаги)...';
+  statusEl.textContent = '⏳ Запись WebM...';
 
   let last = 0, raf;
   function drawRec(now) {
@@ -613,21 +659,15 @@ async function downloadWithMediaRecorder() {
       if (offsetX < -tw) offsetX = -tw;
       outCtx.fillStyle = textColor.value; outCtx.fillText(text, offsetX, barY + bh/2);
     }
-    drawCard(outCtx, video.currentTime, w, h);
+    drawCard(outCtx, video.currentTime, w, h, false);
     const pct = Math.min(100, (video.currentTime / video.duration) * 100);
     progressBar.style.width = pct + '%';
     statusEl.textContent = `⏳ Запись... ${Math.round(pct)}%`;
-    if (video.ended) {
-      cancelAnimationFrame(raf);
-      setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 300);
-    }
+    if (video.ended) { cancelAnimationFrame(raf); setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 300); }
   }
-
-  rec.start();
-  await video.play();
-  requestAnimationFrame(drawRec);
+  rec.start(); await video.play(); requestAnimationFrame(drawRec);
   await done;
-  statusEl.textContent = '✅ WebM готов (MP4 недоступен в этом браузере)';
+  statusEl.textContent = '✅ WebM готов';
 }
 
 downloadBtn.addEventListener('click', async () => {
@@ -635,7 +675,6 @@ downloadBtn.addEventListener('click', async () => {
   downloadBtn.disabled = true; playBtn.disabled = true;
   statusEl.textContent = '⏳ Подготовка...';
   progress.classList.add('active'); progressBar.style.width = '0%';
-
   try {
     if (typeof VideoEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined') {
       await downloadWithWebCodecs();
